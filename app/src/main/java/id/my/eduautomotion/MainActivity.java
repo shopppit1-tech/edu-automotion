@@ -62,13 +62,30 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
-    // Tema ungu + merah muda (pink)
-    static final int UNGU_GELAP = Color.rgb(42, 10, 62);
-    static final int UNGU = Color.rgb(123, 31, 162);
-    static final int PINK = Color.rgb(233, 30, 99);
-    static final int PINK_MUDA = Color.rgb(255, 143, 199);
-    static final int PINK_PUCAT = Color.rgb(255, 209, 232);
     static final int PUTIH = Color.WHITE;
+
+    // Pilihan tema: nama, gelap, utama, aksen, aksenMuda, pucat, panel, tombolKedua
+    static class Tema {
+        final String nama; final int gelap, utama, aksen, aksenMuda, pucat, panel, kedua1, kedua2;
+        Tema(String n,int g,int u,int a,int am,int pc,int pn,int k1,int k2){
+            nama=n;gelap=g;utama=u;aksen=a;aksenMuda=am;pucat=pc;panel=pn;kedua1=k1;kedua2=k2;
+        }
+    }
+    static final Tema[] DAFTAR_TEMA = {
+        new Tema("Unggu Merah Muda", Color.rgb(42,10,62), Color.rgb(123,31,162), Color.rgb(233,30,99),
+                Color.rgb(255,143,199), Color.rgb(255,209,232), Color.rgb(58,16,88), Color.rgb(90,30,120), Color.rgb(150,40,110)),
+        new Tema("Biru Laut", Color.rgb(4,32,64), Color.rgb(2,96,168), Color.rgb(0,176,216),
+                Color.rgb(110,220,255), Color.rgb(200,240,255), Color.rgb(6,48,92), Color.rgb(8,80,140), Color.rgb(0,140,190)),
+        new Tema("Hijau Zamrud", Color.rgb(4,44,34), Color.rgb(0,128,88), Color.rgb(0,200,140),
+                Color.rgb(120,255,200), Color.rgb(205,255,232), Color.rgb(6,64,48), Color.rgb(0,100,72), Color.rgb(0,160,110)),
+        new Tema("Oranye Senja", Color.rgb(62,22,4), Color.rgb(200,80,10), Color.rgb(255,140,0),
+                Color.rgb(255,190,110), Color.rgb(255,230,200), Color.rgb(88,36,8), Color.rgb(160,64,10), Color.rgb(220,110,10)),
+        new Tema("Merah Berani", Color.rgb(64,6,12), Color.rgb(180,16,32), Color.rgb(255,60,60),
+                Color.rgb(255,150,150), Color.rgb(255,215,215), Color.rgb(92,10,18), Color.rgb(140,20,36), Color.rgb(210,40,50)),
+        new Tema("Hitam Emas", Color.rgb(12,12,14), Color.rgb(60,52,30), Color.rgb(212,175,55),
+                Color.rgb(255,220,120), Color.rgb(255,244,205), Color.rgb(28,26,22), Color.rgb(70,60,34), Color.rgb(150,120,40)),
+    };
+    Tema tema = DAFTAR_TEMA[0];
 
     EditText kolomKey, kolomJudul;
     TextView status, naskahView;
@@ -89,6 +106,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("edu_automotion", MODE_PRIVATE);
+        tema = DAFTAR_TEMA[Math.max(0, Math.min(DAFTAR_TEMA.length - 1, prefs.getInt("tema", 0)))];
         tts = new TextToSpeech(this, s -> {
             if (s == TextToSpeech.SUCCESS) {
                 int r = tts.setLanguage(new Locale("id", "ID"));
@@ -105,12 +123,41 @@ public class MainActivity extends Activity {
         root.setPadding(pad, pad, pad, pad);
         root.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{UNGU_GELAP, Color.rgb(74, 14, 99), Color.rgb(120, 20, 80)}));
+                new int[]{tema.gelap, tema.utama, tema.aksen}));
         scroll.addView(root);
 
         TextView judul = teks("Edu Automotion", 30, PUTIH, true);
         root.addView(judul);
-        root.addView(teks("Tempel API key Gemini, ketik judul, jadi video edukasi vertikal.", 15, PINK_PUCAT, false));
+        root.addView(teks("Tempel API key Gemini, ketik judul, jadi video edukasi vertikal.", 15, tema.pucat, false));
+
+        root.addView(label("Pilihan tema"));
+        for (int i = 0; i < DAFTAR_TEMA.length; i += 3) {
+            LinearLayout barisTema = new LinearLayout(this);
+            barisTema.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = i; j < Math.min(i + 3, DAFTAR_TEMA.length); j++) {
+                final int idxTema = j;
+                Tema t = DAFTAR_TEMA[j];
+                Button btnTema = new Button(this);
+                btnTema.setText((t == tema ? "\u2713 " : "") + t.nama);
+                btnTema.setTextSize(12);
+                btnTema.setTextColor(PUTIH);
+                btnTema.setTypeface(Typeface.DEFAULT_BOLD);
+                android.graphics.drawable.GradientDrawable bgTema = new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        new int[]{t.utama, t.aksen});
+                bgTema.setCornerRadius(dp(14));
+                if (t == tema) bgTema.setStroke(dp(3), PUTIH);
+                btnTema.setBackground(bgTema);
+                btnTema.setPadding(dp(4), dp(10), dp(4), dp(10));
+                btnTema.setOnClickListener(v -> {
+                    prefs.edit().putInt("tema", idxTema).apply();
+                    recreate();
+                });
+                barisTema.addView(btnTema, bobot());
+            }
+            root.addView(barisTema);
+        }
+        root.addView(teks("Tema terpilih: " + tema.nama + " (tampilan aplikasi dan video hasil).", 12, tema.pucat, false));
 
         root.addView(label("API key Gemini"));
         kolomKey = new EditText(this);
@@ -119,7 +166,7 @@ public class MainActivity extends Activity {
         kolomKey.setText(prefs.getString("gemini_key", ""));
         gayaKolom(kolomKey);
         root.addView(kolomKey);
-        root.addView(teks("Key hanya tersimpan di HP ini dan hanya dikirim ke Google Gemini API.", 12, PINK_PUCAT, false));
+        root.addView(teks("Key hanya tersimpan di HP ini dan hanya dikirim ke Google Gemini API.", 12, tema.pucat, false));
 
         LinearLayout barisKey = new LinearLayout(this);
         barisKey.setOrientation(LinearLayout.HORIZONTAL);
@@ -148,7 +195,7 @@ public class MainActivity extends Activity {
         tombolBuat.setOnClickListener(v -> buatVideo());
         root.addView(tombolBuat);
 
-        status = teks("", 14, PINK_PUCAT, false);
+        status = teks("", 14, tema.pucat, false);
         root.addView(status);
 
         LinearLayout barisHasil = new LinearLayout(this);
@@ -197,19 +244,19 @@ public class MainActivity extends Activity {
         return t;
     }
     TextView label(String s) {
-        TextView t = teks(s, 16, PINK_MUDA, true);
+        TextView t = teks(s, 16, tema.aksenMuda, true);
         t.setPadding(0, dp(16), 0, dp(2));
         return t;
     }
     void gayaKolom(EditText e) {
         e.setTextColor(PUTIH);
-        e.setHintTextColor(Color.rgb(220, 170, 210));
+        e.setHintTextColor(tema.pucat);
         e.setTextSize(16);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(Color.argb(90, 255, 255, 255));
         bg.setCornerRadius(dp(14));
-        bg.setStroke(dp(2), PINK);
+        bg.setStroke(dp(2), tema.aksen);
         e.setBackground(bg);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -222,7 +269,7 @@ public class MainActivity extends Activity {
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                utama ? new int[]{UNGU, PINK} : new int[]{Color.rgb(90, 30, 120), Color.rgb(150, 40, 110)});
+                utama ? new int[]{tema.utama, tema.aksen} : new int[]{tema.kedua1, tema.kedua2});
         bg.setCornerRadius(dp(16));
         btn.setBackground(bg);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
@@ -570,14 +617,14 @@ public class MainActivity extends Activity {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         // latar gradasi ungu -> pink
         p.setShader(new LinearGradient(0, 0, w, h,
-                new int[]{UNGU_GELAP, UNGU, PINK}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{tema.gelap, tema.utama, tema.aksen}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         cv.drawRect(0, 0, w, h, p);
         p.setShader(null);
         // lingkaran/partikel bergerak
         for (int i = 0; i < 40; i++) {
             float x = (i * 173 % w) + (float) Math.sin(t * 0.7 + i) * 18;
             float y = ((i * 269) % h + t * (14 + i % 5 * 6)) % h;
-            p.setColor(Color.argb(70 + (i % 4) * 35, 255, 180, 220));
+            p.setColor(Color.argb(70 + (i % 4) * 35, Color.red(tema.aksenMuda), Color.green(tema.aksenMuda), Color.blue(tema.aksenMuda)));
             cv.drawCircle(x, y, 3 + i % 4 * 2, p);
         }
         // adegan aktif
@@ -599,18 +646,18 @@ public class MainActivity extends Activity {
         float skala = 0.92f + 0.08f * (1f - (1f - masuk) * (1f - masuk));
         float pw = (w - 90) * skala, ph = 430 * skala;
         float px = (w - pw) / 2f, py = 330 + (1 - masuk) * 60;
-        p.setColor(Color.argb(215, 58, 16, 88));
+        p.setColor(Color.argb(215, Color.red(tema.panel), Color.green(tema.panel), Color.blue(tema.panel)));
         cv.drawRoundRect(new RectF(px, py, px + pw, py + ph), 36, 36, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5); p.setColor(PINK_MUDA);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5); p.setColor(tema.aksenMuda);
         cv.drawRoundRect(new RectF(px, py, px + pw, py + ph), 36, 36, p);
         p.setStyle(Paint.Style.FILL);
 
-        p.setColor(PINK_MUDA); p.setTextSize(34); p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setColor(tema.aksenMuda); p.setTextSize(34); p.setTypeface(Typeface.DEFAULT_BOLD);
         cv.drawText(String.format(Locale.US, "%02d / %02d", idx + 1, list.size()), w / 2f, py + 62, p);
         p.setColor(PUTIH); p.setTextSize(46);
         gambarTeksBungkus(cv, a.heading, w / 2f, py + 128, pw - 60, 54, p, 3);
         if (!a.big.isEmpty()) {
-            p.setColor(PINK_PUCAT); p.setTextSize(86);
+            p.setColor(tema.pucat); p.setTextSize(86);
             float denyut = 1f + 0.03f * (float) Math.sin(t * 4);
             p.setTextSize(86 * denyut);
             gambarTeksBungkus(cv, a.big, w / 2f, py + ph - 70, pw - 60, 96, p, 2);
@@ -626,9 +673,9 @@ public class MainActivity extends Activity {
         float bw = w - 90;
         p.setColor(Color.argb(120, 255, 255, 255));
         cv.drawRoundRect(new RectF(45, h - 90, 45 + bw, h - 72), 9, 9, p);
-        p.setColor(PINK_MUDA);
+        p.setColor(tema.aksenMuda);
         cv.drawRoundRect(new RectF(45, h - 90, 45 + bw * Math.min(1f, t / total), h - 72), 9, 9, p);
-        p.setColor(PINK_PUCAT); p.setTextSize(28); p.setTypeface(Typeface.DEFAULT);
+        p.setColor(tema.pucat); p.setTextSize(28); p.setTypeface(Typeface.DEFAULT);
         cv.drawText("Edu Automotion", w / 2f, h - 34, p);
     }
 
@@ -669,7 +716,7 @@ public class MainActivity extends Activity {
             float x = (w - total) / 2f;
             p.setTextAlign(Paint.Align.LEFT);
             for (int i : b) {
-                p.setColor(i <= aktif ? PINK_MUDA : PUTIH);
+                p.setColor(i <= aktif ? tema.aksenMuda : PUTIH);
                 cv.drawText(kata[i], x, y, p);
                 x += p.measureText(kata[i] + " ");
             }
