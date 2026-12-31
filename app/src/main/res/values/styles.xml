@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EduAutomotion" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#2A0A3E</item>
+        <item name="android:statusBarColor">#2A0A3E</item>
+        <item name="android:navigationBarColor">#1B0628</item>
+        <item name="android:colorAccent">#FF5FA2</item>
+    </style>
+</resources>
